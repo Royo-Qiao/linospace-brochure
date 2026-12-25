@@ -1483,7 +1483,7 @@ html, body {
 
 /* ====== HCI TACTILE PHYSICS BOOK ENGINE v2 ====== */
 #gallery {
-  perspective: 2800px;
+  perspective: 3600px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1556,7 +1556,7 @@ html, body {
   inset: 0;
   pointer-events: none;
   z-index: 55;
-  perspective: 2800px;
+  perspective: 3600px;
   transform-style: preserve-3d;
 }
 .phys-leaf {
@@ -2839,7 +2839,7 @@ function applyTurnVisuals(t) {
 
   // Subtle physical paper-arch lift & natural perspective foreshortening
   const arch = Math.sin(p * Math.PI); // 0 at rest, 1 at 90deg zenith
-  const liftZ = arch * 18;
+  const liftZ = arch * 3;
   t.els.leaf.style.transform = `translateZ(${liftZ.toFixed(2)}px) rotateY(${angle.toFixed(2)}deg)`;
 
   // Dynamic ambient shadows cast onto underlying pages
