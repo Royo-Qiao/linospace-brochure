@@ -3117,15 +3117,23 @@ function toggleFullscreen() {
   }
 }
 
-gallery.addEventListener('dblclick', e => {
-  // Blank desk area = #gallery itself, or empty half of cover/back-cover
-  const onBookPaper = e.target.closest('.spread-half.has-paper, .phys-leaf');
-  if (!onBookPaper) {
-    toggleFullscreen();
-  } else if (userZoom > 1.04) {
-    // Double-click zoomed book -> smoothly reset to 1x
-    setZoom(1);
+function isPointOnBook(x, y) {
+  const els = book.querySelectorAll('.spread-half.has-paper, .phys-leaf');
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+      return true;
+    }
   }
+  return false;
+}
+
+gallery.addEventListener('dblclick', e => {
+  if (isPointOnBook(e.clientX, e.clientY)) {
+    if (userZoom > 1.04) setZoom(1);
+    return;
+  }
+  toggleFullscreen();
 });
 
 /* ====== TACTILE BREATHING HOVER PREVIEW ====== */
