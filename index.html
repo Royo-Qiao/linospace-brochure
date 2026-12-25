@@ -1481,7 +1481,7 @@ html, body {
   .la-ui-cell .la-cap-blank span { width: 68px; }
 
 
-/* ====== HCI TACTILE PHYSICS BOOK ENGINE v2 ====== */
+/* ====== HCI UNIFIED PHYSICAL BOOK ENGINE v3 (FIXED SPINE + CONTINUOUS GLIDE) ====== */
 #gallery {
   perspective: 3600px;
   touch-action: none;
@@ -1492,29 +1492,27 @@ html, body {
   position: fixed;
   top: calc(50% - 14px);
   left: 50%;
+  width: 840px;
+  height: 595px;
   transform-origin: center center;
   transform-style: preserve-3d;
   transition: none;
 }
 .book-shell {
   position: relative;
-  width: 100%;
-  height: 100%;
-  box-shadow:
-    0 38px 98px rgba(0,0,0,0.68),
-    0 12px 28px rgba(0,0,0,0.40),
-    inset 0 0 0 0.5px rgba(255,255,255,0.08);
+  width: 840px;
+  height: 595px;
   transform-style: preserve-3d;
-  border-radius: 1.5px;
+  background: transparent;
+  box-shadow: none;
 }
 
-/* Base spread layers */
+/* Base spread layers: each half only casts shadow when it holds physical paper */
 .spread-base {
   position: relative;
   width: 840px;
   height: 595px;
-  overflow: hidden;
-  background: var(--paper);
+  background: transparent;
 }
 .spread-half {
   position: absolute;
@@ -1522,14 +1520,32 @@ html, body {
   width: 420px;
   height: 595px;
   overflow: hidden;
+  border-radius: 1.5px;
 }
 .spread-half.left  { left: 0; }
 .spread-half.right { left: 420px; }
 
+.spread-half.has-paper {
+  background: var(--paper);
+  box-shadow:
+    0 34px 84px rgba(0,0,0,0.62),
+    0 10px 24px rgba(0,0,0,0.36);
+}
+.spread-half.has-paper.dark-cover {
+  background: var(--obsidian);
+}
+.spread-half.empty {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Clip inner 840px spread into left/right 420px halves */
 .clip-left  > .a5-face { position: absolute; top: 0; left: 0; }
 .clip-right > .a5-face { position: absolute; top: 0; left: -420px; }
+.clip-single > .single-cover { position: absolute; top: 0; left: 0; width: 420px; height: 595px; }
 
-/* Ambient cast shadow under the lifting leaf (width & opacity driven live by JS physics) */
+/* Ambient cast shadow under the lifting leaf (only visible on half with paper) */
 .cast-shadow {
   position: absolute;
   top: 0; bottom: 0;
@@ -1541,16 +1557,16 @@ html, body {
 }
 .cast-shadow.on-right {
   left: 420px;
-  background: linear-gradient(90deg, rgba(8,11,16,0.44) 0%, rgba(8,11,16,0.16) 24%, rgba(8,11,16,0.04) 58%, rgba(8,11,16,0) 100%);
+  background: linear-gradient(90deg, rgba(8,11,16,0.46) 0%, rgba(8,11,16,0.18) 26%, rgba(8,11,16,0.04) 60%, rgba(8,11,16,0) 100%);
   transform-origin: left center;
 }
 .cast-shadow.on-left {
   left: 0;
-  background: linear-gradient(270deg, rgba(8,11,16,0.44) 0%, rgba(8,11,16,0.16) 24%, rgba(8,11,16,0.04) 58%, rgba(8,11,16,0) 100%);
+  background: linear-gradient(270deg, rgba(8,11,16,0.46) 0%, rgba(8,11,16,0.18) 26%, rgba(8,11,16,0.04) 60%, rgba(8,11,16,0) 100%);
   transform-origin: right center;
 }
 
-/* Real-time physics 3D leaf */
+/* Real-time physics 3D turning leaf */
 .phys-overlay {
   position: absolute;
   inset: 0;
@@ -1577,10 +1593,12 @@ html, body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: var(--paper);
+  border-radius: 1.5px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.44);
 }
+.phys-face.dark-cover { background: var(--obsidian); }
 .phys-face.back { transform: rotateY(180deg); }
 
-/* Paper curvature shading & moving specular ridge (live-driven by JS) */
 .leaf-shade {
   position: absolute;
   inset: 0;
@@ -1595,9 +1613,8 @@ html, body {
   pointer-events: none;
   z-index: 43;
   opacity: 0;
-  will-change: opacity, background-position;
+  will-change: opacity;
 }
-/* Paper edge thickness glint along outer edge */
 .phys-face.front::after,
 .phys-face.back::after {
   content: "";
@@ -1606,26 +1623,14 @@ html, body {
   width: 1.5px;
   pointer-events: none;
   z-index: 44;
-  background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(220,218,210,0.65), rgba(255,255,255,0.35));
+  background: linear-gradient(180deg, rgba(255,255,255,0.42), rgba(220,218,210,0.62), rgba(255,255,255,0.32));
 }
 .hinge-left  .phys-face.front::after { right: 0; }
 .hinge-left  .phys-face.back::after  { left: 0; }
 .hinge-right .phys-face.front::after { left: 0; }
 .hinge-right .phys-face.back::after  { right: 0; }
 
-/* Cover open / close silky physics wrapper */
-.cover-anim-open  { animation: coverGlideOpen  0.64s cubic-bezier(.22,1,.36,1); }
-.cover-anim-close { animation: coverGlideClose 0.58s cubic-bezier(.22,1,.36,1); }
-@keyframes coverGlideOpen {
-  0%   { opacity: 0.72; transform: translateX(60px) rotateY(-10deg) scale(0.975); }
-  100% { opacity: 1;    transform: translateX(0) rotateY(0deg) scale(1); }
-}
-@keyframes coverGlideClose {
-  0%   { opacity: 0.72; transform: translateX(-60px) rotateY(10deg) scale(0.975); }
-  100% { opacity: 1;    transform: translateX(0) rotateY(0deg) scale(1); }
-}
-
-/* Tactile edge zones: cursor affordance only, breathing page-lift handled by live JS */
+/* Tactile edge zones positioned dynamically on actual visible book edges */
 .edge-zone {
   position: absolute;
   top: 0; bottom: 0;
@@ -1635,10 +1640,8 @@ html, body {
 }
 .edge-zone.left  { left: 0;  cursor: grab; }
 .edge-zone.right { right: 0; cursor: grab; }
-.edge-zone.dragging { cursor: grabbing; }
 .edge-zone.disabled { pointer-events: none; }
 
-/* Subtle ambient edge glow on hover instead of fake flat triangle */
 .edge-zone::before {
   content: "";
   position: absolute;
@@ -1650,15 +1653,14 @@ html, body {
 }
 .edge-zone.right::before {
   right: 0;
-  background: linear-gradient(270deg, rgba(10,13,18,0.09) 0%, rgba(10,13,18,0) 100%);
+  background: linear-gradient(270deg, rgba(10,13,18,0.10) 0%, rgba(10,13,18,0) 100%);
 }
 .edge-zone.left::before {
   left: 0;
-  background: linear-gradient(90deg, rgba(10,13,18,0.09) 0%, rgba(10,13,18,0) 100%);
+  background: linear-gradient(90deg, rgba(10,13,18,0.10) 0%, rgba(10,13,18,0) 100%);
 }
 .edge-zone:hover::before { opacity: 1; }
 
-/* Minimal refined dock controls */
 .dock-btn {
   background: none;
   border: none;
@@ -2716,17 +2718,55 @@ const loupe = document.getElementById('loupe');
 const loupeImg = document.getElementById('loupeImg');
 
 let currentScale = 1;
+let currentShiftX = -210; // Cover starts visually centered on screen
+
+function shiftForIndex(i) {
+  if (i === 0) return -210;                  // Cover sits on right half -> glide left so cover centers
+  if (i === VIEWS.length - 1) return 210;    // Back cover sits on left half -> glide right so back cover centers
+  return 0;                                  // Open spread -> spine at dead center
+}
+
+function getHalfContent(viewIdx, side) {
+  const v = VIEWS[viewIdx];
+  if (viewIdx === 0) {
+    // Front cover is ONLY on the right half
+    if (side === 'right') return { html: v.html, cls: 'clip-single', dark: true };
+    return null;
+  }
+  if (viewIdx === VIEWS.length - 1) {
+    // Back cover is ONLY on the left half
+    if (side === 'left') return { html: v.html, cls: 'clip-single', dark: true };
+    return null;
+  }
+  return {
+    html: v.html,
+    cls: side === 'left' ? 'clip-left' : 'clip-right',
+    dark: false,
+  };
+}
+
+function applyStageTransform(shiftX) {
+  currentShiftX = shiftX;
+  stage.style.transform = `translate(-50%, -50%) scale(${currentScale}) translateX(${shiftX.toFixed(2)}px)`;
+}
 
 function fit() {
-  const v = VIEWS[idx];
   const vw = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
   const vh = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
   const padX = Math.min(44, vw * 0.06);
   const padY = 82;
-  currentScale = Math.min((vw - padX) / v.w, (vh - padY) / v.h, 1.38);
-  stage.style.width = v.w + 'px';
-  stage.style.height = v.h + 'px';
-  stage.style.transform = `translate(-50%, -50%) scale(${currentScale})`;
+  // Constant physical book scale across entire brochure (zero zoom jump when opening cover!)
+  currentScale = Math.min((vw - padX) / 840, (vh - padY) / 595, 1.38);
+  applyStageTransform(turn ? computeLiveShift(turn) : shiftForIndex(idx));
+}
+
+function computeLiveShift(t) {
+  const s0 = shiftForIndex(t.from);
+  const s1 = shiftForIndex(t.to);
+  if (s0 === s1) return s0;
+  // Silky cosine ease coupled 1:1 to leaf progress p
+  const e = 0.5 - 0.5 * Math.cos(Math.max(0, Math.min(1, t.p)) * Math.PI);
+  return s0 + (s1 - s0) * e;
 }
 
 function bindLoupe() {
@@ -2753,19 +2793,27 @@ function syncUI(displayIdx) {
   }
 }
 
-function renderStatic(animClass) {
-  const v = VIEWS[idx];
-  book.className = 'book-shell';
-  book.innerHTML = v.html;
-  void book.offsetWidth;
-  if (animClass) book.classList.add(animClass);
+function renderHalfDiv(side, content) {
+  if (!content) return `<div class="spread-half ${side} empty"></div>`;
+  return `<div class="spread-half ${side} has-paper ${content.dark ? 'dark-cover ' : ''}${content.cls}">${content.html}</div>`;
+}
+
+function renderStatic() {
+  const L = getHalfContent(idx, 'left');
+  const R = getHalfContent(idx, 'right');
+  book.innerHTML = `
+    <div class="spread-base">
+      ${renderHalfDiv('left', L)}
+      ${renderHalfDiv('right', R)}
+    </div>
+  `;
   syncUI(idx);
   fit();
   bindLoupe();
 }
 
-/* ====== REAL-TIME SPRING-PHYSICS & DIRECT-MANIPULATION FLIP ====== */
-let turn = null; // active turn state: { from, to, dir, p, v, target, dragging, els, raf }
+/* ====== REAL-TIME SPRING-PHYSICS & DIRECT-MANIPULATION FLIP (ALL 13 VIEWS!) ====== */
+let turn = null;
 
 function cancelTurn(commit) {
   if (!turn) return;
@@ -2773,50 +2821,46 @@ function cancelTurn(commit) {
   const targetIdx = commit ? turn.to : turn.from;
   turn = null;
   idx = targetIdx;
-  renderStatic('');
+  renderStatic();
 }
 
 function mountTurn(fromIdx, toIdx) {
   const forward = toIdx > fromIdx;
-  const prevView = VIEWS[fromIdx];
-  const nextView = VIEWS[toIdx];
 
-  const leftHtml  = forward ? prevView.html : nextView.html;
-  const rightHtml = forward ? nextView.html : prevView.html;
+  // Base underneath:
+  // Forward (e.g. 0->1, 1->2, 11->12): left = fromIdx's left half, right = toIdx's right half
+  // Backward (e.g. 12->11, 2->1, 1->0): left = toIdx's left half, right = fromIdx's right half
+  const baseL = getHalfContent(forward ? fromIdx : toIdx, 'left');
+  const baseR = getHalfContent(forward ? toIdx : fromIdx, 'right');
 
-  book.className = 'book-shell';
+  // Turning leaf faces:
+  // Forward: front = fromIdx's right half (e.g. P01 Cover or P03 or P23), back = toIdx's left half (e.g. P02 or P04 or P24 Back Cover)
+  // Backward: front = fromIdx's left half (e.g. P24 Back Cover or P04 or P02), back = toIdx's right half (e.g. P23 or P03 or P01 Cover)
+  const leafFront = getHalfContent(fromIdx, forward ? 'right' : 'left');
+  const leafBack  = getHalfContent(toIdx,   forward ? 'left'  : 'right');
+
   book.innerHTML = `
     <div class="spread-base">
-      <div class="spread-half left clip-left">${leftHtml}</div>
-      <div class="spread-half right clip-right">${rightHtml}</div>
-      <div class="cast-shadow on-left" id="shL"></div>
-      <div class="cast-shadow on-right" id="shR"></div>
+      ${renderHalfDiv('left', baseL)}
+      ${renderHalfDiv('right', baseR)}
+      ${baseL ? '<div class="cast-shadow on-left" id="shL"></div>' : ''}
+      ${baseR ? '<div class="cast-shadow on-right" id="shR"></div>' : ''}
     </div>
     <div class="phys-overlay">
       <div class="phys-leaf ${forward ? 'hinge-left' : 'hinge-right'}" id="physLeaf">
-        <div class="phys-face front ${forward ? 'clip-right' : 'clip-left'}">
-          ${prevView.html}
+        <div class="phys-face front ${leafFront && leafFront.dark ? 'dark-cover ' : ''}${leafFront ? leafFront.cls : ''}">
+          ${leafFront ? leafFront.html : ''}
           <div class="leaf-shade" id="fShade"></div>
           <div class="leaf-spec" id="fSpec"></div>
         </div>
-        <div class="phys-face back ${forward ? 'clip-left' : 'clip-right'}">
-          ${nextView.html}
+        <div class="phys-face back ${leafBack && leafBack.dark ? 'dark-cover ' : ''}${leafBack ? leafBack.cls : ''}">
+          ${leafBack ? leafBack.html : ''}
           <div class="leaf-shade" id="bShade"></div>
           <div class="leaf-spec" id="bSpec"></div>
         </div>
       </div>
     </div>
   `;
-
-  const els = {
-    leaf: document.getElementById('physLeaf'),
-    shL: document.getElementById('shL'),
-    shR: document.getElementById('shR'),
-    fShade: document.getElementById('fShade'),
-    fSpec: document.getElementById('fSpec'),
-    bShade: document.getElementById('bShade'),
-    bSpec: document.getElementById('bSpec'),
-  };
 
   turn = {
     from: fromIdx,
@@ -2826,7 +2870,15 @@ function mountTurn(fromIdx, toIdx) {
     v: 0,
     target: 0,
     dragging: false,
-    els,
+    els: {
+      leaf: document.getElementById('physLeaf'),
+      shL: document.getElementById('shL'),
+      shR: document.getElementById('shR'),
+      fShade: document.getElementById('fShade'),
+      fSpec: document.getElementById('fSpec'),
+      bShade: document.getElementById('bShade'),
+      bSpec: document.getElementById('bSpec'),
+    },
     raf: 0,
     lastTime: performance.now(),
   };
@@ -2836,28 +2888,37 @@ function mountTurn(fromIdx, toIdx) {
 function applyTurnVisuals(t) {
   const p = Math.max(0, Math.min(1, t.p));
   const angle = t.dir === 1 ? (-180 * p) : (180 * p);
-
-  // Subtle physical paper-arch lift & natural perspective foreshortening
-  const arch = Math.sin(p * Math.PI); // 0 at rest, 1 at 90deg zenith
+  const arch = Math.sin(p * Math.PI);
   const liftZ = arch * 3;
+
   t.els.leaf.style.transform = `translateZ(${liftZ.toFixed(2)}px) rotateY(${angle.toFixed(2)}deg)`;
 
-  // Dynamic ambient shadows cast onto underlying pages
+  // Continuous spine-glide centering coupled 1:1 to page flip progress!
+  applyStageTransform(computeLiveShift(t));
+
+  // Ambient cast shadows on underlying physical pages (skipped automatically on empty desk!)
   if (t.dir === 1) {
-    // Turning right -> left: right shadow fades as page lifts away; left shadow grows as page settles
-    const rOp = Math.pow(Math.max(0, 1 - p * 1.35), 1.2) * (0.25 + 0.75 * arch);
-    const lOp = Math.pow(Math.max(0, (p - 0.25) / 0.75), 1.1) * arch * 0.95;
-    t.els.shR.style.opacity = rOp.toFixed(3);
-    t.els.shR.style.transform = `scaleX(${(0.35 + 0.65 * (1 - p)).toFixed(3)})`;
-    t.els.shL.style.opacity = lOp.toFixed(3);
-    t.els.shL.style.transform = `scaleX(${(0.3 + 0.7 * arch).toFixed(3)})`;
+    const rOp = Math.pow(Math.max(0, 1 - p * 1.35), 1.2) * (0.22 + 0.78 * arch);
+    const lOp = Math.pow(Math.max(0, (p - 0.25) / 0.75), 1.1) * arch * 0.92;
+    if (t.els.shR) {
+      t.els.shR.style.opacity = rOp.toFixed(3);
+      t.els.shR.style.transform = `scaleX(${(0.35 + 0.65 * (1 - p)).toFixed(3)})`;
+    }
+    if (t.els.shL) {
+      t.els.shL.style.opacity = lOp.toFixed(3);
+      t.els.shL.style.transform = `scaleX(${(0.3 + 0.7 * arch).toFixed(3)})`;
+    }
   } else {
-    const lOp = Math.pow(Math.max(0, 1 - p * 1.35), 1.2) * (0.25 + 0.75 * arch);
-    const rOp = Math.pow(Math.max(0, (p - 0.25) / 0.75), 1.1) * arch * 0.95;
-    t.els.shL.style.opacity = lOp.toFixed(3);
-    t.els.shL.style.transform = `scaleX(${(0.35 + 0.65 * (1 - p)).toFixed(3)})`;
-    t.els.shR.style.opacity = rOp.toFixed(3);
-    t.els.shR.style.transform = `scaleX(${(0.3 + 0.7 * arch).toFixed(3)})`;
+    const lOp = Math.pow(Math.max(0, 1 - p * 1.35), 1.2) * (0.22 + 0.78 * arch);
+    const rOp = Math.pow(Math.max(0, (p - 0.25) / 0.75), 1.1) * arch * 0.92;
+    if (t.els.shL) {
+      t.els.shL.style.opacity = lOp.toFixed(3);
+      t.els.shL.style.transform = `scaleX(${(0.35 + 0.65 * (1 - p)).toFixed(3)})`;
+    }
+    if (t.els.shR) {
+      t.els.shR.style.opacity = rOp.toFixed(3);
+      t.els.shR.style.transform = `scaleX(${(0.3 + 0.7 * arch).toFixed(3)})`;
+    }
   }
 
   // Curved paper shading & soft light ridge sweeping across the turning leaf
@@ -2888,9 +2949,8 @@ function tickTurn(now) {
   turn.lastTime = now;
 
   if (!turn.dragging) {
-    // Critically-damped organic paper-cushion spring: silky launch, whisper-soft air-cushion landing
-    const stiffness = 26;
-    const damping = 9.8;
+    const stiffness = 24;
+    const damping = 9.4;
     const disp = turn.target - turn.p;
     const accel = disp * stiffness - turn.v * damping;
     turn.v += accel * dt;
@@ -2909,8 +2969,6 @@ function tickTurn(now) {
 
 function go(nextIdx, initialVelocity) {
   if (nextIdx < 0 || nextIdx >= VIEWS.length) return;
-
-  // Interruptible! If already mid-flip, finish cleanly and immediately launch next flip
   if (turn) {
     const committed = turn.target >= 0.5;
     cancelTurn(committed);
@@ -2918,27 +2976,16 @@ function go(nextIdx, initialVelocity) {
   }
   if (nextIdx === idx) return;
 
-  const prevView = VIEWS[idx];
-  const nextView = VIEWS[nextIdx];
-  const forward = nextIdx > idx;
-
-  // Spread <-> Spread: real-time physics 3D leaf
-  if (prevView.w === 840 && nextView.w === 840) {
-    mountTurn(idx, nextIdx);
-    turn.target = 1;
-    turn.v = typeof initialVelocity === 'number' ? initialVelocity : 1.15;
-    syncUI(nextIdx);
-    turn.lastTime = performance.now();
-    turn.raf = requestAnimationFrame(tickTurn);
-    return;
-  }
-
-  // Cover <-> Spread: smooth book-open / book-close glide
-  idx = nextIdx;
-  renderStatic(forward ? 'cover-anim-open' : 'cover-anim-close');
+  // EVERY SINGLE TRANSITION — including Cover (0<->1) & Back Cover (11<->12) — uses the exact same physical leaf physics!
+  mountTurn(idx, nextIdx);
+  turn.target = 1;
+  turn.v = typeof initialVelocity === 'number' ? initialVelocity : 1.1;
+  syncUI(nextIdx);
+  turn.lastTime = performance.now();
+  turn.raf = requestAnimationFrame(tickTurn);
 }
 
-/* ====== DIRECT MANIPULATION: GRAB & SCRUB ANY PAGE LIVE ====== */
+/* ====== DIRECT MANIPULATION: GRAB & SCRUB ANY PAGE (INCLUDING COVER & BACK COVER!) ====== */
 let drag = null;
 
 stage.addEventListener('pointerdown', e => {
@@ -2946,11 +2993,6 @@ stage.addEventListener('pointerdown', e => {
   if (e.target.closest('.ui-mini img')) return;
   if (e.button !== 0 && e.pointerType === 'mouse') return;
 
-  const rect = stage.getBoundingClientRect();
-  const relX = (e.clientX - rect.left) / rect.width;
-  const v = VIEWS[idx];
-
-  // Record pointer start; only engage live 3D scrub if moving horizontally on an 840px spread
   drag = {
     id: e.pointerId,
     startX: e.clientX,
@@ -2958,10 +3000,8 @@ stage.addEventListener('pointerdown', e => {
     lastX: e.clientX,
     lastT: performance.now(),
     vx: 0,
-    side: relX >= 0.5 ? 1 : -1,
     activeScrub: false,
     moved: false,
-    canSpreadScrub: (v.w === 840),
   };
 });
 
@@ -2971,18 +3011,16 @@ window.addEventListener('pointermove', e => {
   const dy = e.clientY - drag.startY;
   const now = performance.now();
   const dt = Math.max(8, now - drag.lastT);
-  drag.vx = (e.clientX - drag.lastX) / dt; // px / ms
+  drag.vx = (e.clientX - drag.lastX) / dt;
   drag.lastX = e.clientX;
   drag.lastT = now;
 
-  if (!drag.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
-    drag.moved = true;
-  }
+  if (!drag.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) drag.moved = true;
 
-  if (!drag.activeScrub && drag.canSpreadScrub && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+  if (!drag.activeScrub && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
     const dir = dx < 0 ? 1 : -1;
     const targetIdx = idx + dir;
-    if (targetIdx >= 0 && targetIdx < VIEWS.length && VIEWS[targetIdx].w === 840) {
+    if (targetIdx >= 0 && targetIdx < VIEWS.length) {
       if (turn) cancelTurn(turn.target >= 0.5);
       mountTurn(idx, targetIdx);
       turn.dragging = true;
@@ -2994,7 +3032,7 @@ window.addEventListener('pointermove', e => {
   }
 
   if (drag.activeScrub && turn) {
-    const spreadPx = 840 * currentScale * 0.72;
+    const spreadPx = 840 * currentScale * 0.68;
     const rawP = (drag.dir === 1 ? -dx : dx) / spreadPx;
     turn.p = Math.max(0.001, Math.min(0.999, rawP));
   }
@@ -3011,33 +3049,21 @@ function finishDrag(e) {
     const flickBack    = (d.dir === 1 ? -d.vx : d.vx) < -0.35;
     const commit = flickForward || (!flickBack && turn.p > 0.28);
     turn.target = commit ? 1 : 0;
-    const normV = Math.max(-3.5, Math.min(3.5, (d.dir === 1 ? -d.vx : d.vx) * 2.2));
-    turn.v = normV;
+    turn.v = Math.max(-3.5, Math.min(3.5, (d.dir === 1 ? -d.vx : d.vx) * 2.2));
     syncUI(commit ? turn.to : turn.from);
-    return;
-  }
-
-  // Non-scrub swipe on Cover / Back Cover
-  if (d.moved && e) {
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
-    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      go(idx + (dx < 0 ? 1 : -1));
-    }
   }
 }
 window.addEventListener('pointerup', finishDrag);
 window.addEventListener('pointercancel', finishDrag);
 
-/* ====== TACTILE BREATHING CORNER HOVER PREVIEW ====== */
-let hoverPreview = null; // { dir }
+/* ====== TACTILE BREATHING HOVER PREVIEW (WORKS ON COVER & BACK COVER TOO!) ====== */
+let hoverPreview = null;
 function startHoverPeel(dir) {
   if (turn || drag || loupe.classList.contains('open')) return;
   const targetIdx = idx + dir;
   if (targetIdx < 0 || targetIdx >= VIEWS.length) return;
-  if (VIEWS[idx].w !== 840 || VIEWS[targetIdx].w !== 840) return;
   mountTurn(idx, targetIdx);
-  turn.target = 0.055; // gentle ~10deg breathing lift inviting touch
+  turn.target = 0.05; // gentle breathing lift
   turn.lastTime = performance.now();
   turn.raf = requestAnimationFrame(tickTurn);
   hoverPreview = { dir };
@@ -3059,7 +3085,7 @@ prevZone.onclick = () => {
   if (hoverPreview && turn && turn.dir === -1) {
     hoverPreview = null;
     turn.target = 1;
-    turn.v = 1.25;
+    turn.v = 1.2;
     syncUI(turn.to);
     return;
   }
@@ -3069,7 +3095,7 @@ nextZone.onclick = () => {
   if (hoverPreview && turn && turn.dir === 1) {
     hoverPreview = null;
     turn.target = 1;
-    turn.v = 1.25;
+    turn.v = 1.2;
     syncUI(turn.to);
     return;
   }
