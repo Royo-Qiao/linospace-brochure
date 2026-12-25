@@ -1514,22 +1514,31 @@ html, body {
   height: 595px;
   background: transparent;
 }
+.book-shadow-plate {
+  position: absolute;
+  top: 0;
+  height: 595px;
+  border-radius: 1.5px;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow:
+    0 34px 86px rgba(0,0,0,0.64),
+    0 10px 26px rgba(0,0,0,0.38);
+}
 .spread-half {
   position: absolute;
   top: 0;
   width: 420px;
   height: 595px;
   overflow: hidden;
-  border-radius: 1.5px;
+  z-index: 2;
+  isolation: isolate;
 }
-.spread-half.left  { left: 0; }
-.spread-half.right { left: 420px; }
+.spread-half.left  { left: 0; border-radius: 1.5px 0 0 1.5px; }
+.spread-half.right { left: 420px; border-radius: 0 1.5px 1.5px 0; }
 
 .spread-half.has-paper {
   background: var(--paper);
-  box-shadow:
-    0 34px 84px rgba(0,0,0,0.62),
-    0 10px 24px rgba(0,0,0,0.36);
 }
 .spread-half.has-paper.dark-cover {
   background: var(--obsidian);
@@ -2781,11 +2790,19 @@ function renderHalfDiv(side, content) {
   return `<div class="spread-half ${side} has-paper ${content.dark ? 'dark-cover ' : ''}${content.cls}">${content.html}</div>`;
 }
 
+function shadowPlateHtml(hasL, hasR) {
+  if (hasL && hasR) return '<div class="book-shadow-plate" style="left:0; width:840px;"></div>';
+  if (hasR)         return '<div class="book-shadow-plate" style="left:420px; width:420px;"></div>';
+  if (hasL)         return '<div class="book-shadow-plate" style="left:0; width:420px;"></div>';
+  return '';
+}
+
 function renderStatic() {
   const L = getHalfContent(idx, 'left');
   const R = getHalfContent(idx, 'right');
   book.innerHTML = `
     <div class="spread-base">
+      ${shadowPlateHtml(Boolean(L), Boolean(R))}
       ${renderHalfDiv('left', L)}
       ${renderHalfDiv('right', R)}
     </div>
@@ -2816,6 +2833,7 @@ function mountTurn(fromIdx, toIdx) {
 
   book.innerHTML = `
     <div class="spread-base">
+      ${shadowPlateHtml(Boolean(baseL), Boolean(baseR))}
       ${renderHalfDiv('left', baseL)}
       ${renderHalfDiv('right', baseR)}
       ${baseL ? '<div class="cast-shadow on-left" id="shL"></div>' : ''}
