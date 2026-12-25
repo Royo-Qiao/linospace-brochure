@@ -406,7 +406,7 @@ html, body {
 
 #stage {
   position: fixed;
-  top: calc(50% - 14px);
+  top: 50%;
   left: 50%;
   transform-origin: center center;
   transition: none;
@@ -1490,7 +1490,7 @@ html, body {
 }
 #stage {
   position: fixed;
-  top: calc(50% - 14px);
+  top: 50%;
   left: 50%;
   width: 840px;
   height: 595px;
@@ -1688,27 +1688,6 @@ html, body {
     <div class="edge-zone left" id="prevZone"></div>
     <div class="edge-zone right" id="nextZone"></div>
   </div>
-</div>
-
-<div id="dock">
-  <button class="dock-btn" id="btnPrev" aria-label="上一页" title="上一页 (←)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8 10 12.5"/></svg></button>
-  <div class="orb-dot" data-idx="0" title="封面"></div>
-  <div class="orb-dot" data-idx="1" title="02–03 · 体系 / 云侧"></div>
-  <div class="orb-dot" data-idx="2" title="04–05 · 云侧规格"></div>
-  <div class="orb-dot" data-idx="3" title="06–07 · 云侧 / 边侧"></div>
-  <div class="orb-dot" data-idx="4" title="08–09 · 边侧规格"></div>
-  <div class="orb-dot" data-idx="5" title="10–11 · 边侧 / 端侧"></div>
-  <div class="orb-dot" data-idx="6" title="12–13 · 端侧规格"></div>
-  <div class="orb-dot" data-idx="7" title="14–15 · 端侧 / 链路安全"></div>
-  <div class="orb-dot" data-idx="8" title="16–17 · 链路安全规格"></div>
-  <div class="orb-dot" data-idx="9" title="18–19 · 链路安全 / 低空"></div>
-  <div class="orb-dot" data-idx="10" title="20–21 · 低空界面"></div>
-  <div class="orb-dot" data-idx="11" title="22–23 · 低空 / 尾声"></div>
-  <div class="orb-dot" data-idx="12" title="封底"></div>
-  <div class="dock-sep"></div>
-  <div class="dock-folio" id="folioLabel">封面</div>
-  <button class="dock-btn" id="btnNext" aria-label="下一页" title="下一页 (→)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button>
-  <button class="dock-btn" id="btnFs" aria-label="全屏" title="全屏 (F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
 </div>
 
 <div id="loupe"><img id="loupeImg" alt="" /></div>
@@ -2705,36 +2684,33 @@ const VIEWS = [
 ];
 
 let idx = 0;
+const gallery = document.getElementById('gallery');
 const book = document.getElementById('book');
 const stage = document.getElementById('stage');
-const folioLabel = document.getElementById('folioLabel');
-const dots = [...document.querySelectorAll('.orb-dot')];
 const prevZone = document.getElementById('prevZone');
 const nextZone = document.getElementById('nextZone');
-const btnPrev = document.getElementById('btnPrev');
-const btnNext = document.getElementById('btnNext');
-const btnFs = document.getElementById('btnFs');
 const loupe = document.getElementById('loupe');
 const loupeImg = document.getElementById('loupeImg');
 
-let currentScale = 1;
-let currentShiftX = -210; // Cover starts visually centered on screen
+let baseScale = 1;
+let userZoom = 1;
+let panX = 0;
+let panY = 0;
+let currentShiftX = -210;
 
 function shiftForIndex(i) {
-  if (i === 0) return -210;                  // Cover sits on right half -> glide left so cover centers
-  if (i === VIEWS.length - 1) return 210;    // Back cover sits on left half -> glide right so back cover centers
-  return 0;                                  // Open spread -> spine at dead center
+  if (i === 0) return -210;
+  if (i === VIEWS.length - 1) return 210;
+  return 0;
 }
 
 function getHalfContent(viewIdx, side) {
   const v = VIEWS[viewIdx];
   if (viewIdx === 0) {
-    // Front cover is ONLY on the right half
     if (side === 'right') return { html: v.html, cls: 'clip-single', dark: true };
     return null;
   }
   if (viewIdx === VIEWS.length - 1) {
-    // Back cover is ONLY on the left half
     if (side === 'left') return { html: v.html, cls: 'clip-single', dark: true };
     return null;
   }
@@ -2745,18 +2721,31 @@ function getHalfContent(viewIdx, side) {
   };
 }
 
+function clampPan() {
+  if (userZoom <= 1.01) {
+    panX = 0;
+    panY = 0;
+    return;
+  }
+  const maxPanX = (840 * baseScale * (userZoom - 1)) * 0.58 + 120;
+  const maxPanY = (595 * baseScale * (userZoom - 1)) * 0.58 + 80;
+  panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+  panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+}
+
 function applyStageTransform(shiftX) {
   currentShiftX = shiftX;
-  stage.style.transform = `translate(-50%, -50%) scale(${currentScale}) translateX(${shiftX.toFixed(2)}px)`;
+  clampPan();
+  const totalScale = baseScale * userZoom;
+  stage.style.transform = `translate(-50%, -50%) translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${totalScale.toFixed(4)}) translateX(${shiftX.toFixed(2)}px)`;
 }
 
 function fit() {
   const vw = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
   const vh = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
-  const padX = Math.min(44, vw * 0.06);
-  const padY = 82;
-  // Constant physical book scale across entire brochure (zero zoom jump when opening cover!)
-  currentScale = Math.min((vw - padX) / 840, (vh - padY) / 595, 1.38);
+  const padX = Math.min(48, vw * 0.05);
+  const padY = Math.min(44, vh * 0.06);
+  baseScale = Math.min((vw - padX) / 840, (vh - padY) / 595, 1.46);
   applyStageTransform(turn ? computeLiveShift(turn) : shiftForIndex(idx));
 }
 
@@ -2764,7 +2753,6 @@ function computeLiveShift(t) {
   const s0 = shiftForIndex(t.from);
   const s1 = shiftForIndex(t.to);
   if (s0 === s1) return s0;
-  // Silky cosine ease coupled 1:1 to leaf progress p
   const e = 0.5 - 0.5 * Math.cos(Math.max(0, Math.min(1, t.p)) * Math.PI);
   return s0 + (s1 - s0) * e;
 }
@@ -2781,13 +2769,8 @@ function bindLoupe() {
 
 function syncUI(displayIdx) {
   const di = (typeof displayIdx === 'number') ? displayIdx : idx;
-  const v = VIEWS[di];
-  folioLabel.textContent = v.label;
-  dots.forEach((d, i) => d.classList.toggle('active', i === di));
-  prevZone.classList.toggle('disabled', di === 0);
-  nextZone.classList.toggle('disabled', di === VIEWS.length - 1);
-  if (btnPrev) btnPrev.disabled = (di === 0);
-  if (btnNext) btnNext.disabled = (di === VIEWS.length - 1);
+  prevZone.classList.toggle('disabled', di === 0 || userZoom > 1.04);
+  nextZone.classList.toggle('disabled', di === VIEWS.length - 1 || userZoom > 1.04);
   if (history.replaceState) {
     history.replaceState(null, '', '#p=' + (di + 1));
   }
@@ -2812,7 +2795,7 @@ function renderStatic() {
   bindLoupe();
 }
 
-/* ====== REAL-TIME SPRING-PHYSICS & DIRECT-MANIPULATION FLIP (ALL 13 VIEWS!) ====== */
+/* ====== REAL-TIME SPRING-PHYSICS & DIRECT-MANIPULATION FLIP ====== */
 let turn = null;
 
 function cancelTurn(commit) {
@@ -2826,16 +2809,8 @@ function cancelTurn(commit) {
 
 function mountTurn(fromIdx, toIdx) {
   const forward = toIdx > fromIdx;
-
-  // Base underneath:
-  // Forward (e.g. 0->1, 1->2, 11->12): left = fromIdx's left half, right = toIdx's right half
-  // Backward (e.g. 12->11, 2->1, 1->0): left = toIdx's left half, right = fromIdx's right half
   const baseL = getHalfContent(forward ? fromIdx : toIdx, 'left');
   const baseR = getHalfContent(forward ? toIdx : fromIdx, 'right');
-
-  // Turning leaf faces:
-  // Forward: front = fromIdx's right half (e.g. P01 Cover or P03 or P23), back = toIdx's left half (e.g. P02 or P04 or P24 Back Cover)
-  // Backward: front = fromIdx's left half (e.g. P24 Back Cover or P04 or P02), back = toIdx's right half (e.g. P23 or P03 or P01 Cover)
   const leafFront = getHalfContent(fromIdx, forward ? 'right' : 'left');
   const leafBack  = getHalfContent(toIdx,   forward ? 'left'  : 'right');
 
@@ -2892,11 +2867,8 @@ function applyTurnVisuals(t) {
   const liftZ = arch * 3;
 
   t.els.leaf.style.transform = `translateZ(${liftZ.toFixed(2)}px) rotateY(${angle.toFixed(2)}deg)`;
-
-  // Continuous spine-glide centering coupled 1:1 to page flip progress!
   applyStageTransform(computeLiveShift(t));
 
-  // Ambient cast shadows on underlying physical pages (skipped automatically on empty desk!)
   if (t.dir === 1) {
     const rOp = Math.pow(Math.max(0, 1 - p * 1.35), 1.2) * (0.22 + 0.78 * arch);
     const lOp = Math.pow(Math.max(0, (p - 0.25) / 0.75), 1.1) * arch * 0.92;
@@ -2921,7 +2893,6 @@ function applyTurnVisuals(t) {
     }
   }
 
-  // Curved paper shading & soft light ridge sweeping across the turning leaf
   const frontDark = Math.sin(Math.min(1, p * 2) * Math.PI * 0.5);
   const backLight = Math.sin(Math.max(0, (1 - p) * 2) * Math.PI * 0.5);
 
@@ -2973,13 +2944,15 @@ function logicalIdx() {
 
 function go(nextIdx, initialVelocity) {
   if (nextIdx < 0 || nextIdx >= VIEWS.length) return;
-  const wasRapid = Boolean(turn && turn.target >= 0.5);
-  if (turn) {
-    cancelTurn(turn.target >= 0.5);
+  if (userZoom > 1.04) {
+    userZoom = 1;
+    panX = 0;
+    panY = 0;
   }
+  const wasRapid = Boolean(turn && turn.target >= 0.5);
+  if (turn) cancelTurn(turn.target >= 0.5);
   if (nextIdx === idx) return;
 
-  // EVERY SINGLE TRANSITION — including Cover (0<->1) & Back Cover (11<->12) — uses the exact same physical leaf physics!
   mountTurn(idx, nextIdx);
   turn.target = 1;
   turn.v = typeof initialVelocity === 'number' ? initialVelocity : (wasRapid ? 2.5 : 1.75);
@@ -2992,38 +2965,107 @@ function step(delta) {
   go(logicalIdx() + delta);
 }
 
-/* ====== DIRECT MANIPULATION: GRAB & SCRUB ANY PAGE (INCLUDING COVER & BACK COVER!) ====== */
+/* ====== ZOOM (MOUSE WHEEL & TWO-FINGER PINCH) + PAN WHEN ZOOMED ====== */
+function setZoom(nextZoom) {
+  const prevZoom = userZoom;
+  userZoom = Math.max(1, Math.min(2.8, nextZoom));
+  if (userZoom <= 1.01) {
+    userZoom = 1;
+    panX = 0;
+    panY = 0;
+  } else if (prevZoom > 0) {
+    const ratio = userZoom / prevZoom;
+    panX *= ratio;
+    panY *= ratio;
+  }
+  syncUI(logicalIdx());
+  applyStageTransform(turn ? computeLiveShift(turn) : shiftForIndex(idx));
+}
+
+window.addEventListener('wheel', e => {
+  if (loupe.classList.contains('open')) return;
+  e.preventDefault();
+  if (turn && turn.target < 0.2) cancelTurn(false);
+  // Trackpad pinch (ctrlKey) or regular mouse wheel -> smooth logarithmic zoom
+  const factor = e.ctrlKey ? Math.exp(-e.deltaY * 0.012) : Math.exp(-e.deltaY * 0.0022);
+  setZoom(userZoom * factor);
+}, { passive: false });
+
+/* ====== MULTI-TOUCH PINCH + DIRECT-MANIPULATION DRAG / PAN ====== */
+const activePointers = new Map();
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
 let drag = null;
+
+function pointerDist() {
+  const pts = [...activePointers.values()];
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
 
 stage.addEventListener('pointerdown', e => {
   if (loupe.classList.contains('open')) return;
   if (e.target.closest('.ui-mini img')) return;
   if (e.button !== 0 && e.pointerType === 'mouse') return;
 
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 2) {
+    drag = null;
+    if (turn && turn.dragging) { turn.dragging = false; turn.target = 0; }
+    pinchStartDist = Math.max(10, pointerDist());
+    pinchStartZoom = userZoom;
+    return;
+  }
+
   drag = {
     id: e.pointerId,
     startX: e.clientX,
     startY: e.clientY,
     lastX: e.clientX,
+    lastY: e.clientY,
     lastT: performance.now(),
     vx: 0,
     activeScrub: false,
+    activePan: (userZoom > 1.04),
     moved: false,
   };
 });
 
 window.addEventListener('pointermove', e => {
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  // Two-finger pinch zoom
+  if (activePointers.size === 2 && pinchStartDist > 0) {
+    const dist = pointerDist();
+    setZoom(pinchStartZoom * (dist / pinchStartDist));
+    return;
+  }
+
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.startX;
   const dy = e.clientY - drag.startY;
+  const stepX = e.clientX - drag.lastX;
+  const stepY = e.clientY - drag.lastY;
   const now = performance.now();
   const dt = Math.max(8, now - drag.lastT);
-  drag.vx = (e.clientX - drag.lastX) / dt;
+  drag.vx = stepX / dt;
   drag.lastX = e.clientX;
+  drag.lastY = e.clientY;
   drag.lastT = now;
 
   if (!drag.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) drag.moved = true;
 
+  // Pan when zoomed in
+  if (drag.activePan) {
+    panX += stepX;
+    panY += stepY;
+    applyStageTransform(shiftForIndex(idx));
+    return;
+  }
+
+  // 1:1 direct-manipulation page scrub when at 1x
   if (!drag.activeScrub && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
     const dir = dx < 0 ? 1 : -1;
     const targetIdx = idx + dir;
@@ -3039,13 +3081,16 @@ window.addEventListener('pointermove', e => {
   }
 
   if (drag.activeScrub && turn) {
-    const spreadPx = 840 * currentScale * 0.68;
+    const spreadPx = 840 * baseScale * 0.68;
     const rawP = (drag.dir === 1 ? -dx : dx) / spreadPx;
     turn.p = Math.max(0.001, Math.min(0.999, rawP));
   }
 });
 
-function finishDrag(e) {
+function finishPointer(e) {
+  if (e) activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) pinchStartDist = 0;
+
   if (!drag || (e && e.pointerId !== drag.id)) return;
   const d = drag;
   drag = null;
@@ -3060,17 +3105,37 @@ function finishDrag(e) {
     syncUI(commit ? turn.to : turn.from);
   }
 }
-window.addEventListener('pointerup', finishDrag);
-window.addEventListener('pointercancel', finishDrag);
+window.addEventListener('pointerup', finishPointer);
+window.addEventListener('pointercancel', finishPointer);
 
-/* ====== TACTILE BREATHING HOVER PREVIEW (WORKS ON COVER & BACK COVER TOO!) ====== */
+/* ====== DOUBLE-CLICK BLANK AREA -> TOGGLE FULLSCREEN ====== */
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+gallery.addEventListener('dblclick', e => {
+  // Blank desk area = #gallery itself, or empty half of cover/back-cover
+  const onBookPaper = e.target.closest('.spread-half.has-paper, .phys-leaf');
+  if (!onBookPaper) {
+    toggleFullscreen();
+  } else if (userZoom > 1.04) {
+    // Double-click zoomed book -> smoothly reset to 1x
+    setZoom(1);
+  }
+});
+
+/* ====== TACTILE BREATHING HOVER PREVIEW ====== */
 let hoverPreview = null;
 function startHoverPeel(dir) {
-  if (turn || drag || loupe.classList.contains('open')) return;
+  if (userZoom > 1.04 || turn || drag || loupe.classList.contains('open')) return;
   const targetIdx = idx + dir;
   if (targetIdx < 0 || targetIdx >= VIEWS.length) return;
   mountTurn(idx, targetIdx);
-  turn.target = 0.05; // gentle breathing lift
+  turn.target = 0.05;
   turn.lastTime = performance.now();
   turn.raf = requestAnimationFrame(tickTurn);
   hoverPreview = { dir };
@@ -3078,9 +3143,7 @@ function startHoverPeel(dir) {
 function endHoverPeel() {
   if (!hoverPreview) return;
   hoverPreview = null;
-  if (turn && !turn.dragging && turn.target < 0.2) {
-    turn.target = 0;
-  }
+  if (turn && !turn.dragging && turn.target < 0.2) turn.target = 0;
 }
 
 prevZone.addEventListener('pointerenter', () => startHoverPeel(-1));
@@ -3109,37 +3172,24 @@ nextZone.onclick = () => {
   step(1);
 };
 
-if (btnPrev) btnPrev.onclick = () => step(-1);
-if (btnNext) btnNext.onclick = () => step(1);
-if (btnFs) btnFs.onclick = () => {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.().catch(() => {});
-  } else {
-    document.exitFullscreen?.().catch(() => {});
-  }
-};
-dots.forEach(d => d.onclick = () => go(+d.dataset.idx));
 loupe.onclick = () => loupe.classList.remove('open');
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') loupe.classList.remove('open');
+  if (e.key === 'Escape') {
+    if (loupe.classList.contains('open')) {
+      loupe.classList.remove('open');
+    } else if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else if (userZoom > 1.04) {
+      setZoom(1);
+    }
+  }
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); step(1); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
   if (e.key === 'Home') { e.preventDefault(); go(0); }
   if (e.key === 'End') { e.preventDefault(); go(VIEWS.length - 1); }
-  if (e.key === 'f' || e.key === 'F') btnFs?.click();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
 });
-
-let wheelLock = false;
-window.addEventListener('wheel', e => {
-  if (wheelLock || loupe.classList.contains('open')) return;
-  if (Math.abs(e.deltaX) > 26 || Math.abs(e.deltaY) > 34) {
-    wheelLock = true;
-    const forward = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0;
-    step(forward ? 1 : -1);
-    setTimeout(() => wheelLock = false, 220);
-  }
-}, { passive: true });
 
 window.addEventListener('resize', fit);
 if (window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement);
