@@ -2949,14 +2949,14 @@ function tickTurn(now) {
   turn.lastTime = now;
 
   if (!turn.dragging) {
-    const stiffness = 24;
-    const damping = 9.4;
+    const stiffness = 46;
+    const damping = 13.0;
     const disp = turn.target - turn.p;
     const accel = disp * stiffness - turn.v * damping;
     turn.v += accel * dt;
     turn.p += turn.v * dt;
 
-    if (Math.abs(disp) < 0.0025 && Math.abs(turn.v) < 0.015) {
+    if (Math.abs(disp) < 0.006 && Math.abs(turn.v) < 0.04) {
       const commit = turn.target >= 0.5;
       cancelTurn(commit);
       return;
@@ -2967,22 +2967,29 @@ function tickTurn(now) {
   turn.raf = requestAnimationFrame(tickTurn);
 }
 
+function logicalIdx() {
+  return (turn && turn.target >= 0.5) ? turn.to : idx;
+}
+
 function go(nextIdx, initialVelocity) {
   if (nextIdx < 0 || nextIdx >= VIEWS.length) return;
+  const wasRapid = Boolean(turn && turn.target >= 0.5);
   if (turn) {
-    const committed = turn.target >= 0.5;
-    cancelTurn(committed);
-    if (nextIdx === idx) return;
+    cancelTurn(turn.target >= 0.5);
   }
   if (nextIdx === idx) return;
 
   // EVERY SINGLE TRANSITION — including Cover (0<->1) & Back Cover (11<->12) — uses the exact same physical leaf physics!
   mountTurn(idx, nextIdx);
   turn.target = 1;
-  turn.v = typeof initialVelocity === 'number' ? initialVelocity : 1.1;
+  turn.v = typeof initialVelocity === 'number' ? initialVelocity : (wasRapid ? 2.5 : 1.75);
   syncUI(nextIdx);
   turn.lastTime = performance.now();
   turn.raf = requestAnimationFrame(tickTurn);
+}
+
+function step(delta) {
+  go(logicalIdx() + delta);
 }
 
 /* ====== DIRECT MANIPULATION: GRAB & SCRUB ANY PAGE (INCLUDING COVER & BACK COVER!) ====== */
@@ -3085,25 +3092,25 @@ prevZone.onclick = () => {
   if (hoverPreview && turn && turn.dir === -1) {
     hoverPreview = null;
     turn.target = 1;
-    turn.v = 1.2;
+    turn.v = 1.85;
     syncUI(turn.to);
     return;
   }
-  go(idx - 1);
+  step(-1);
 };
 nextZone.onclick = () => {
   if (hoverPreview && turn && turn.dir === 1) {
     hoverPreview = null;
     turn.target = 1;
-    turn.v = 1.2;
+    turn.v = 1.85;
     syncUI(turn.to);
     return;
   }
-  go(idx + 1);
+  step(1);
 };
 
-if (btnPrev) btnPrev.onclick = () => go(idx - 1);
-if (btnNext) btnNext.onclick = () => go(idx + 1);
+if (btnPrev) btnPrev.onclick = () => step(-1);
+if (btnNext) btnNext.onclick = () => step(1);
 if (btnFs) btnFs.onclick = () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -3116,8 +3123,8 @@ loupe.onclick = () => loupe.classList.remove('open');
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') loupe.classList.remove('open');
-  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
-  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
   if (e.key === 'Home') { e.preventDefault(); go(0); }
   if (e.key === 'End') { e.preventDefault(); go(VIEWS.length - 1); }
   if (e.key === 'f' || e.key === 'F') btnFs?.click();
@@ -3129,8 +3136,8 @@ window.addEventListener('wheel', e => {
   if (Math.abs(e.deltaX) > 26 || Math.abs(e.deltaY) > 34) {
     wheelLock = true;
     const forward = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0;
-    go(idx + (forward ? 1 : -1));
-    setTimeout(() => wheelLock = false, 480);
+    step(forward ? 1 : -1);
+    setTimeout(() => wheelLock = false, 220);
   }
 }, { passive: true });
 
