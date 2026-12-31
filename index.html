@@ -1720,6 +1720,18 @@ html, body {
   .folio-num.center-l { left: 25% !important; right: auto !important; transform: translateX(-50%); padding-left: 0.14em; z-index: 45 !important; }
   .folio-num.center-r { left: 75% !important; right: auto !important; transform: translateX(-50%); padding-left: 0.14em; z-index: 45 !important; }
 
+
+.folio-num.on-photo-bare {
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  font-size: 9.6px !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 12px rgba(0, 0, 0, 0.78), 0 0 22px rgba(0, 0, 0, 0.45);
+  bottom: 11px;
+}
+
 </style>
 </head>
 <body>
@@ -2591,7 +2603,7 @@ const VIEWS = [
   <div class="book-gutter"></div>
   <div class="paper-grain"></div>
   <span class="folio-num center-l">17</span>
-  <span class="folio-num center-r on-dark">18</span>
+  <span class="folio-num center-r on-photo-bare">18</span>
 </div>
 `, w: 840, h: 595, label: "18–19 · 链路安全 / 低空" },
   { html: `
