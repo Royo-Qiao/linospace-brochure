@@ -625,7 +625,7 @@ let scrollX = PW * 1.0;        // Start framing Cover + Preface cleanly
 let targetX = scrollX;
 let zoom = 0.92;               // Wheel zoom out (<0.82) physically folds the zigzag accordion!
 let targetZoom = 0.92;
-let foldAmt = 0.28;            // 0 = flat readable strip, 1 = dramatic 3D zigzag sculpture
+let foldAmt = 0.22;            // 0 = flat readable strip, 1 = dramatic 3D zigzag sculpture
 let manualSculpture = false;
 
 function clampScroll(x) {
@@ -639,10 +639,10 @@ function applyLayout() {
   const s = baseScale * zoom;
   // Automatic organic folding: zooming out folds the accordion into a 3D standing sculpture!
   const autoFold = Math.max(0, Math.min(1, (0.94 - zoom) / 0.45));
-  const f = manualSculpture ? Math.max(0.78, autoFold) : Math.max(0.28, autoFold);
+  const f = manualSculpture ? Math.max(0.75, autoFold) : Math.max(0.22, autoFold);
   foldAmt += (f - foldAmt) * 0.12;
 
-  const angleDeg = foldAmt * 15; // subtle architectural accordion lift (up to ±15deg)
+  const angleDeg = foldAmt * 8; // ultra-subtle architectural accordion lift (up to ±8deg)
   const cosA = Math.cos(angleDeg * Math.PI / 180);
   const effW = PW * cosA;
   const halfStepZ = PW * Math.sin(angleDeg * Math.PI / 180) * 0.5;
@@ -658,14 +658,14 @@ function applyLayout() {
     p.style.transformOrigin = 'left center';
     p.style.transform = `translate3d(${xPos.toFixed(2)}px, 0, ${(even ? halfStepZ : -halfStepZ).toFixed(2)}px) rotateY(${rot.toFixed(2)}deg)`;
     // Soft directional paper crease light/shadow on alternating mountain/valley folds
-    p.style.setProperty('--fold-shade', (foldAmt * 0.34).toFixed(3));
+    p.style.setProperty('--fold-shade', (foldAmt * 0.22).toFixed(3));
     p.style.setProperty('--fold-grad', even
       ? 'linear-gradient(90deg, rgba(17,19,22,0.16) 0%, rgba(255,255,255,0.08) 45%, rgba(17,19,22,0.04) 100%)'
       : 'linear-gradient(90deg, rgba(17,19,22,0.06) 0%, rgba(17,19,22,0.22) 100%)');
   });
 
   const centerOffset = (scrollX / PW) * effW + effW * 0.5;
-  strip.style.transform = `translate3d(${(-centerOffset * s).toFixed(2)}px, -50%, 0) scale(${s.toFixed(4)}) rotateX(${(foldAmt * 1.6).toFixed(2)}deg)`;
+  strip.style.transform = `translate3d(${(-centerOffset * s).toFixed(2)}px, -50%, 0) scale(${s.toFixed(4)}) rotateX(${(foldAmt * 0.9).toFixed(2)}deg)`;
 }
 
 function loop() {
